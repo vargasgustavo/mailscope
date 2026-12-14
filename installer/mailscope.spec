@@ -15,6 +15,7 @@ datas = [
     (str(root / "LICENSE"), "."),
     (str(root / "THIRD_PARTY_NOTICES.md"), "."),
     (str(root / "README.md"), "."),
+    (str(src / "mailscope" / "resources" / "icons" / "mailscope.ico"), "mailscope/resources/icons"),
 ]
 datas += collect_data_files("extract_msg")
 datas += collect_data_files("RTFDE")
@@ -46,6 +47,8 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="MailScope",
+    icon=str(src / "mailscope" / "resources" / "icons" / "mailscope.ico"),
+    version=str(root / "installer" / "version_info.txt"),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

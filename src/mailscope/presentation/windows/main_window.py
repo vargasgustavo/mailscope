@@ -391,7 +391,7 @@ class MainWindow(QMainWindow):
         pills.setSpacing(2)
         self._pill_group = QButtonGroup(self)
         self._pill_group.setExclusive(True)
-        for key, label in (("all", "Todas"), ("attachments", "Com anexos"), ("favorites", "Favoritas")):
+        for key, label in (("all", "Todas"), ("attachments", "Com anexos"), ("favorites", "Favoritas"), ("threads", "Conversas")):
             b = QToolButton(objectName="filterPill", text=label, checkable=True)
             b.setChecked(key == "all")
             b.clicked.connect(lambda _=False, k=key: self._set_quick_filter(k))
@@ -422,6 +422,7 @@ class MainWindow(QMainWindow):
         self.table.selectionModel().currentRowChanged.connect(self._row_changed)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._table_menu)
+        QShortcut(QKeySequence.Copy, self.table, self.copy_selected_summary, context=Qt.WidgetShortcut)
         ml.addWidget(self.table, 1)
         self.empty = QLabel("Nenhuma mensagem encontrada.", alignment=Qt.AlignCenter, objectName="muted")
         self.empty.hide()
@@ -540,6 +541,10 @@ class MainWindow(QMainWindow):
         app.setPalette(theme.palette(t))
         app.setStyleSheet(theme.stylesheet(t, int(s.value("ui/font_pt", 10)), density))
         self.lib.max_cached_messages = int(s.value("cache/messages", 64))
+        self.view.browser.link_policy = s.value("privacy/link_policy", "ask")
+        from mailscope.infrastructure.parsers import pst_guard
+
+        pst_guard.ENABLED = s.value("privacy/pst_subprocess_probe", True, type=bool)
 
         # Refresh theme-aware vector icons
         self.brand_icon.setPixmap(make_icon("logo", t.header_text if t.is_dark else "#FFFFFF", 22).pixmap(22, 22))
@@ -1001,6 +1006,13 @@ class MainWindow(QMainWindow):
             where = f"({where}) AND (m.attachment_count > 0)"
         elif self._quick_filter == "favorites":
             where = f"({where}) AND (m.id IN (SELECT message_id FROM bookmarks))"
+        elif self._quick_filter == "threads":
+            where = (
+                f"({where}) AND m.id IN ("
+                "SELECT id FROM (SELECT id, ROW_NUMBER() OVER ("
+                "PARTITION BY COALESCE(NULLIF(thread_key,''), CAST(id AS TEXT)) "
+                "ORDER BY COALESCE(date_ts, 0) DESC, id DESC) AS rn FROM messages) WHERE rn = 1)"
+            )
         if pq is not None:
             w, p = pq.sql()
             where, params = f"({where}) AND ({w})", params + p
@@ -1170,6 +1182,22 @@ class MainWindow(QMainWindow):
             self.run_search()
             self.toast(f"{len(ids)} mensagem(ns) removida(s) da coleção.")
 
+    def copy_selected_summary(self) -> None:
+        ids = self.selected_ids()
+        if not ids:
+            return
+        lines = []
+        for mid in ids[:200]:
+            r = self.lib.db.message(mid)
+            if r is None:
+                continue
+            dt = datetime.fromtimestamp(r["date_ts"]).strftime("%d/%m/%Y %H:%M") if r["date_ts"] else "—"
+            sender = r["sender_addr"] or r["sender_name"] or "(sem remetente)"
+            lines.append(f"{dt}\t{sender}\t{r['subject'] or '(sem assunto)'}")
+        if lines:
+            QApplication.clipboard().setText("\n".join(lines))
+            self.toast(f"{len(lines)} resumo(s) copiado(s).")
+
     def selected_ids(self) -> list[int]:
         return [self.model.data(self.model.index(i.row(), 0), Qt.UserRole) for i in self.table.selectionModel().selectedRows()]
 
@@ -1296,32 +1324,71 @@ class MainWindow(QMainWindow):
 
     # ============================================================== tools
     def attachments_center(self, source_id: int | None = None) -> None:
+        from PySide6.QtWidgets import QCheckBox, QTableWidgetItem
+
+        from mailscope.presentation.dialogs.preview import AttachmentPreviewDialog
+
         sid = source_id if isinstance(source_id, int) else self.current_source_id()
-        rows, ids = attachments_rows(self.lib.db, sid, "")
-        d = TableDialog("Central de anexos", ["Arquivo", "Tipo", "Tamanho", "Mensagem", "Data", "Origem"], rows, self,
-                        info="Duplo clique abre a mensagem. Selecione linhas e use “Extrair” para salvar os anexos das mensagens.", ids=ids)
+        rows, ids, idxs = attachments_rows(self.lib.db, sid, "")
+        d = TableDialog(
+            "Central de anexos",
+            ["Arquivo", "Tipo", "Tamanho", "Ocorrências", "Mensagem", "Data", "Origem"],
+            rows, self,
+            info="Duplo clique abre a mensagem. Use “Pré-visualizar” para formatos seguros ou “Extrair” para salvar sem executar.",
+            ids=ids,
+        )
+        for i, aidx in enumerate(idxs):
+            it = d.table.item(i, 0)
+            if it is not None:
+                it.setData(Qt.UserRole + 1, aidx)
+
+        bar = QHBoxLayout()
         flt = QLineEdit(placeholderText="Filtrar por nome ou tipo…")
-        d.layout().insertWidget(1, flt)
+        only_dup = QCheckBox("Somente duplicados")
+        bar.addWidget(flt, 1)
+        bar.addWidget(only_dup)
+        d.layout().insertLayout(1, bar)
 
         def apply():
-            r2, i2 = attachments_rows(self.lib.db, sid, flt.text().strip())
+            r2, i2, idx2 = attachments_rows(self.lib.db, sid, flt.text().strip(), only_duplicates=only_dup.isChecked())
             d.table.setSortingEnabled(False)
             d.table.setRowCount(len(r2))
-            from PySide6.QtWidgets import QTableWidgetItem
-
             for i, row in enumerate(r2):
                 for j, val in enumerate(row):
                     it = QTableWidgetItem(str(val))
                     it.setData(Qt.UserRole, i2[i])
+                    if j == 0:
+                        it.setData(Qt.UserRole + 1, idx2[i])
                     d.table.setItem(i, j, it)
             d.table.setSortingEnabled(True)
+
+        def preview_selected():
+            row_idx = d.table.currentRow()
+            if row_idx < 0:
+                return
+            it = d.table.item(row_idx, 0)
+            if it is None or not it.data(Qt.UserRole):
+                return
+            mid = int(it.data(Qt.UserRole))
+            aidx = int(it.data(Qt.UserRole + 1) or 0)
+            try:
+                m = self.lib.load_message(mid)
+                att = m.attachments[aidx]
+            except Exception as exc:  # noqa: BLE001
+                QMessageBox.warning(d, "Anexo indisponível", str(exc))
+                return
+            AttachmentPreviewDialog(att, d).exec()
 
         timer = QTimer(d, singleShot=True, interval=250)
         timer.timeout.connect(apply)
         flt.textChanged.connect(lambda: timer.start())
+        only_dup.toggled.connect(lambda: apply())
+        prev_btn = QPushButton("Pré-visualizar")
+        prev_btn.clicked.connect(preview_selected)
         ext = QPushButton("Extrair anexos das mensagens selecionadas…")
         ext.clicked.connect(lambda: self._extract_ids(d.selected_ids(), keep_folders=False) if d.selected_ids() else None)
         d.buttons.insertWidget(0, ext)
+        d.buttons.insertWidget(0, prev_btn)
         d.activated.connect(self.reveal_message)
         d.show()
 

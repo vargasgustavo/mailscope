@@ -68,6 +68,7 @@ class SafeBrowser(QTextBrowser):
         self.document().setDocumentMargin(16)
         self._cid: dict[str, EmailAttachment] = {}
         self.blocked_requests: list[str] = []
+        self.link_policy: str = "ask"  # "ask" | "block"
         self.anchorClicked.connect(self._on_link)
 
     def set_resources(self, attachments: list[EmailAttachment]) -> None:
@@ -101,7 +102,15 @@ class SafeBrowser(QTextBrowser):
     def _on_link(self, url: QUrl) -> None:
         scheme = url.scheme().lower()
         if scheme not in ("http", "https", "mailto"):
+            self.blocked_requests.append(url.toString())
             QMessageBox.information(self, "Link bloqueado", f"Links do tipo '{scheme or 'relativo'}' não são abertos.")
+            return
+        if self.link_policy == "block":
+            self.blocked_requests.append(url.toString())
+            QMessageBox.information(
+                self, "Link externo bloqueado",
+                f"A abertura de links externos está bloqueada nas Configurações (Privacidade).\n\nDestino: {url.toString()}",
+            )
             return
         r = QMessageBox.question(
             self, "Abrir link externo",

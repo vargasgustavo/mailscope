@@ -282,7 +282,7 @@
 - [x] **T18.07** [P0] Implementar desinstalação limpa no script Inno Setup (`uninsdeletekey`/`uninsdeletevalue`).
 - [x] **T18.08** [P1] Implementar associação opcional de extensões (`windows_assoc.py` + tasks Inno Setup).
 - [x] **T18.09** [P1] Implementar menu de contexto opcional (`windows_assoc.py` + tasks Inno Setup).
-- [x] **T18.10** [P1] Configurar metadados do aplicativo (`pyproject.toml`, `main.py`, `mailscope.iss`).
+- [x] **T18.10** [P1] Configurar metadados do aplicativo (`pyproject.toml`, `main.py`, `installer/version_info.txt`, `mailscope.ico`, `mailscope.iss`).
 - [x] **T18.11** [P0] Consolidar licenças (`LICENSE`, `THIRD_PARTY_NOTICES.md`).
 - [x] **T18.12** [P1] Automatizar inventário de dependências (`scripts/build.ps1` -> `dependencies.txt`).
 - [x] **T18.13** [P1] Automatizar geração de hashes SHA-256 (`scripts/build.ps1` -> `SHA256SUMS.txt`).

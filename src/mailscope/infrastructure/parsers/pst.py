@@ -19,6 +19,7 @@ from mailscope.domain.exceptions import CorruptedFileError, DependencyMissingErr
 from mailscope.domain.models import EmailAddress, EmailAttachment, EmailFolder, EmailMessage, ItemKind, SourceFormat
 from mailscope.infrastructure.parsers.eml import decode_str, parse_addresses, parse_date
 from mailscope.infrastructure.parsers.msg import _kind
+from mailscope.infrastructure.parsers.pst_guard import probe_pst_isolated
 
 log = logging.getLogger(__name__)
 PST_SIGNATURE = b"!BDN"
@@ -81,6 +82,7 @@ class _PstReader(SourceReader):
             import pypff
         except ImportError as exc:  # pragma: no cover
             raise DependencyMissingError("libpff-python") from exc
+        probe_pst_isolated(path)
         self._lock = threading.RLock()  # libpff handles are not thread-safe
         self._file = pypff.file()
         try:

@@ -91,3 +91,36 @@ def test_logging_redacts_email_addresses():
     assert "joao@empresa.com" not in rec.msg
     assert "ana@corp.br" not in str(rec.args)
     assert "<email>" in rec.msg and "<email>" in str(rec.args)
+
+
+def test_pst_guard_handles_corrupt_crash_timeout_and_protected(tmp_path, monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+
+    from mailscope.domain.exceptions import CorruptedFileError, ProtectedFileError
+    from mailscope.infrastructure.parsers import pst_guard
+
+    p = tmp_path / "broken.pst"
+    p.write_bytes(b"!BDN" + b"\x00" * 512)
+
+    # Real subprocess probe on a corrupt PST cleanly raises CorruptedFileError
+    with pytest.raises(CorruptedFileError):
+        pst_guard.probe_pst_isolated(p, timeout=10.0)
+
+    # Simulated native segfault / Windows access violation (0xC0000005)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=3221225477, stdout="", stderr=""))
+    with pytest.raises(CorruptedFileError, match="libpff"):
+        pst_guard.probe_pst_isolated(p)
+
+    # Simulated encrypted/protected message
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=2, stdout="", stderr='{"error":"file is encrypted"}'))
+    with pytest.raises(ProtectedFileError):
+        pst_guard.probe_pst_isolated(p)
+
+    # Simulated timeout
+    def _timeout(*a, **kw):
+        raise subprocess.TimeoutExpired("cmd", 1.0)
+
+    monkeypatch.setattr(subprocess, "run", _timeout)
+    with pytest.raises(CorruptedFileError, match="Tempo limite"):
+        pst_guard.probe_pst_isolated(p)

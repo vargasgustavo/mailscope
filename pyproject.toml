@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mailscope"
-version = "0.3.0"
+version = "0.9.0"
 description = "Visualizador universal de arquivos de e-mail (EML, MSG, PST, OLM, Winmail.dat, MBOX) — offline e somente leitura."
 readme = "README.md"
 requires-python = ">=3.12"

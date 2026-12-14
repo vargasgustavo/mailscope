@@ -2,7 +2,7 @@
 ; Requer build prévio via scripts\build.ps1 (dist\MailScope)
 
 #define MyAppName "MailScope"
-#define MyAppVersion "0.3.0"
+#define MyAppVersion "0.9.0"
 #define MyAppPublisher "MailScope Contributors"
 #define MyAppExeName "MailScope.exe"
 #define MyProgId "MailScope.EmailFile"
@@ -24,6 +24,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}
+SetupIconFile=..\src\mailscope\resources\icons\mailscope.ico
 LicenseFile=..\LICENSE
 
 [Languages]

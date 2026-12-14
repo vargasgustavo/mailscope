@@ -6,8 +6,32 @@ import sys
 from pathlib import Path
 
 
+def _app_icon():
+    from PySide6.QtGui import QIcon
+
+    from mailscope.presentation.themes.icons import make_icon
+
+    candidates = []
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        candidates.append(Path(sys._MEIPASS) / "mailscope" / "resources" / "icons" / "mailscope.ico")
+    candidates.append(Path(__file__).resolve().parent / "resources" / "icons" / "mailscope.ico")
+    for p in candidates:
+        if p.exists():
+            ic = QIcon(str(p))
+            if not ic.isNull():
+                return ic
+    return make_icon("logo", "#0F6CBD", 64)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv if argv is None else argv)
+
+    # Internal subprocess pre-flight mode for crash-safe PST probing (works frozen & unfrozen).
+    if len(argv) >= 3 and argv[1] == "--pst-probe":
+        from mailscope.infrastructure.parsers.pst_guard import run_probe_cli
+
+        return run_probe_cli(argv[2])
+
     from PySide6.QtCore import QCoreApplication, Qt
     from PySide6.QtGui import QFont, QGuiApplication
     from PySide6.QtWidgets import QApplication
@@ -22,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     QCoreApplication.setApplicationVersion(__version__)
     app = QApplication(argv)
     app.setFont(QFont("Segoe UI", 10))
+    app.setWindowIcon(_app_icon())
     setup_logging(app_data_dir() / "logs")
 
     from mailscope.presentation.dialogs.dialogs import settings

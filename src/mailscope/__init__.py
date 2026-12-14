@@ -1,3 +1,3 @@
 ﻿"""MailScope - visualizador universal de arquivos de e-mail."""
 
-__version__ = "0.3.0"
+__version__ = "0.9.0"

@@ -99,3 +99,54 @@ def test_pdf_export_and_preview_and_source_tab(qtbot, samples, tmp_path):
     for mode in ("light", "dark"):
         t = theme.resolve(mode)
         assert t.primary in theme.stylesheet(t)
+
+
+def test_v1_readiness_ico_link_policy_attachments_dups_and_threads(qtbot, samples, tmp_path, monkeypatch):
+    import struct
+    from pathlib import Path
+
+    from PySide6.QtCore import QSettings
+    from PySide6.QtWidgets import QApplication, QMessageBox
+
+    from mailscope.application.services import Library
+    from mailscope.main import _app_icon
+    from mailscope.presentation.dialogs.dialogs import attachments_rows
+    from mailscope.presentation.windows.main_window import MainWindow
+
+    # 1. Valid multi-resolution Windows ICO resource
+    ico_path = Path("src/mailscope/resources/icons/mailscope.ico")
+    assert ico_path.exists()
+    reserved, ico_type, count = struct.unpack("<HHH", ico_path.read_bytes()[:6])
+    assert (reserved, ico_type) == (0, 1) and count >= 6
+    assert not _app_icon().isNull()
+
+    # 2. SafeBrowser link_policy == "block" blocks external https links without opening browser
+    b = SafeBrowser()
+    qtbot.addWidget(b)
+    b.link_policy = "block"
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **kw: QMessageBox.Ok)
+    b._on_link(QUrl("https://example.com/phish"))
+    assert "https://example.com/phish" in b.blocked_requests
+
+    # 3. Attachments Center duplicate detection + Conversations quick filter + Ctrl+C summary copy
+    QSettings.setDefaultFormat(QSettings.IniFormat)
+    QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(tmp_path / "cfg"))
+    lib = Library(db_path=tmp_path / "v1.db")
+    w = MainWindow(lib)
+    qtbot.addWidget(w)
+    w.open_paths([samples["mbox"]])
+    qtbot.waitUntil(lambda: not w.jobs and w.model.total == 5, timeout=15000)
+
+    all_rows, _, _ = attachments_rows(lib.db, None, "")
+    dup_rows, dup_ids, dup_idxs = attachments_rows(lib.db, None, "", only_duplicates=True)
+    assert len(all_rows) >= 5 and len(dup_rows) >= 5
+    assert "duplicado" in dup_rows[0][3]
+    assert dup_ids[0] > 0 and dup_idxs[0] >= 0
+
+    w._set_quick_filter("threads")
+    assert w.model.total == 5  # 5 distinct subjects in synthetic mbox
+    w.table.selectRow(0)
+    w.copy_selected_summary()
+    assert "MBOX" in QApplication.clipboard().text()
+    w.close()
+    lib.close()

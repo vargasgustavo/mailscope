@@ -238,9 +238,14 @@ class SettingsDialog(QDialog):
         self.restore.setChecked(s.value("session/restore", True, type=bool))
         self.links = QComboBox()
         self.links.addItem("Perguntar antes de abrir (padrão)", "ask")
+        self.links.addItem("Bloquear todos os links externos", "block")
+        self.links.setCurrentIndex(0 if s.value("privacy/link_policy", "ask") != "block" else 1)
+        self.pst_probe = QCheckBox("Validar arquivos PST/OST em subprocesso isolado (proteção contra falhas do libpff)")
+        self.pst_probe.setChecked(s.value("privacy/pst_subprocess_probe", True, type=bool))
         f.addRow(self.persist)
         f.addRow(self.history)
         f.addRow(self.restore)
+        f.addRow(self.pst_probe)
         f.addRow("Links externos", self.links)
         warn = QLabel("O índice local contém trechos das mensagens (assunto, remetentes e corpo) e pode conter "
                       "informações sensíveis. Desativar o índice persistente usa uma sessão temporária, "
@@ -340,6 +345,8 @@ class SettingsDialog(QDialog):
         s.setValue("ui/font_pt", self.font_size.value())
         s.setValue("privacy/persistent_index", self.persist.isChecked())
         s.setValue("privacy/history", self.history.isChecked())
+        s.setValue("privacy/link_policy", self.links.currentData())
+        s.setValue("privacy/pst_subprocess_probe", self.pst_probe.isChecked())
         s.setValue("session/restore", self.restore.isChecked())
         s.setValue("export/dir", self.export_dir.text())
         s.setValue("cache/messages", self.cache.value())
@@ -532,7 +539,9 @@ class ProcessingCenter(QWidget):
                 self.tree.takeTopLevelItem(i)
 
 
-def attachments_rows(db, source_id: int | None, text: str) -> tuple[list[list], list[int]]:
+def attachments_rows(
+    db, source_id: int | None, text: str, only_duplicates: bool = False
+) -> tuple[list[list], list[int], list[int]]:
     where, params = ["1"], []
     if source_id:
         where.append("m.source_id=?")
@@ -540,10 +549,25 @@ def attachments_rows(db, source_id: int | None, text: str) -> tuple[list[list], 
     if text:
         where.append("(a.filename LIKE ? OR a.mime LIKE ?)")
         params += [f"%{text}%", f"%{text}%"]
-    rows = db.conn.execute(
-        "SELECT a.filename, a.mime, a.size, m.subject, m.date_ts, s.display_name, m.id FROM attachments a "
+    raw = db.conn.execute(
+        "SELECT a.filename, a.mime, a.size, m.subject, m.date_ts, s.display_name, m.id, a.idx FROM attachments a "
         "JOIN messages m ON m.id=a.message_id JOIN sources s ON s.id=m.source_id "
         f"WHERE {' AND '.join(where)} ORDER BY m.date_ts DESC LIMIT 20000", params).fetchall()
-    return ([[r[0], r[1], human_size(r[2]), r[3] or "(sem assunto)",
-              datetime.fromtimestamp(r[4]).strftime("%d/%m/%Y") if r[4] else "—", r[5]] for r in rows],
-            [r[6] for r in rows])
+    counts: dict[tuple[str, int], int] = {}
+    for r in raw:
+        key = ((r[0] or "").lower(), r[2] if r[2] is not None else -1)
+        counts[key] = counts.get(key, 0) + 1
+    out_rows, out_ids, out_idxs = [], [], []
+    for r in raw:
+        key = ((r[0] or "").lower(), r[2] if r[2] is not None else -1)
+        n = counts[key]
+        if only_duplicates and n < 2:
+            continue
+        dup_label = f"{n}× (duplicado)" if n > 1 else "1"
+        out_rows.append([
+            r[0], r[1], human_size(r[2]), dup_label, r[3] or "(sem assunto)",
+            datetime.fromtimestamp(r[4]).strftime("%d/%m/%Y") if r[4] else "—", r[5],
+        ])
+        out_ids.append(r[6])
+        out_idxs.append(r[7])
+    return out_rows, out_ids, out_idxs
