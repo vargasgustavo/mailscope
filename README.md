@@ -2,13 +2,13 @@
 
 # MailScope
 
-**Visualizador universal de arquivos de e-mail para Windows 11 — 100% offline, sem Outlook e estritamente somente leitura.**
+**Visualizador universal de arquivos de e-mail para Windows 10 e Windows 11 — 100% offline, sem Outlook e estritamente somente leitura.**
 
 [![CI](https://github.com/vargasgustavo/mailscope/actions/workflows/ci.yml/badge.svg)](https://github.com/vargasgustavo/mailscope/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/vargasgustavo/mailscope?include_prereleases&label=release&color=0F6CBD)](https://github.com/vargasgustavo/mailscope/releases)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Qt 6](https://img.shields.io/badge/UI-PySide6%20%2F%20Qt%206-41CD52?logo=qt&logoColor=white)](https://doc.qt.io/qtforpython-6/)
-[![Windows 11](https://img.shields.io/badge/Windows-11%20x64-0078D6?logo=windows11&logoColor=white)](https://github.com/vargasgustavo/mailscope/releases)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?logo=windows11&logoColor=white)](https://github.com/vargasgustavo/mailscope/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 Abre, pesquisa, organiza, inspeciona, extrai anexos e converte arquivos **EML · MSG · PST/OST · OLM · Winmail.dat (TNEF) · MBOX** sem depender de clientes de e-mail, cadastro ou acesso à internet.
@@ -76,11 +76,11 @@ Interface desktop inspirada no **Novo Outlook para Windows 11 (Fluent Design)**,
 
 ## Instalação e Execução
 
-### Opção 1 — Baixar versão pronta (Windows 11 x64)
+### Opção 1 — Baixar versão pronta (Windows 10 / 11 x64)
 
 Acesse a página de [**Releases**](https://github.com/vargasgustavo/mailscope/releases):
-- **Versão portátil (`MailScope-portable-win64.zip`):** extraia e execute `MailScope.exe` — não exige Python nem instalação.
-- **Instalador Windows (`MailScope-Setup-*.exe`):** instalação por usuário com opção de associação de extensões (`.eml`, `.msg`, `.pst`, `.olm`, `.mbox`) e desinstalação limpa.
+- **Instalador Windows (`MailScope-Setup-*.exe`):** instalação por usuário (Windows 10 e 11) com registro em **Abrir com** e **Aplicativos padrão**, suporte a instância única para anexos abertos a partir de outros softwares e desinstalação limpa.
+- **Versão portátil (`MailScope-portable-win64.zip`):** extraia e execute `MailScope.exe` — não exige Python nem instalação (você pode registrar em **Abrir com** / **Aplicativos padrão** pelo menu `Configurações → Associações`).
 - Verifique a integridade dos binários com `SHA256SUMS.txt`.
 
 ### Opção 2 — Executar a partir do código-fonte

@@ -3,8 +3,8 @@
 
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(1, 0, 1, 0),
+    prodvers=(1, 0, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -20,12 +20,12 @@ VSVersionInfo(
           [
             StringStruct('CompanyName', 'MailScope Contributors'),
             StringStruct('FileDescription', 'MailScope — Visualizador universal de arquivos de e-mail'),
-            StringStruct('FileVersion', '1.0.0.0'),
+            StringStruct('FileVersion', '1.0.1.0'),
             StringStruct('InternalName', 'MailScope'),
             StringStruct('LegalCopyright', 'Copyright (C) 2026 MailScope Contributors (GPL-3.0-or-later)'),
             StringStruct('OriginalFilename', 'MailScope.exe'),
             StringStruct('ProductName', 'MailScope'),
-            StringStruct('ProductVersion', '1.0.0'),
+            StringStruct('ProductVersion', '1.0.1'),
           ]
         )
       ]

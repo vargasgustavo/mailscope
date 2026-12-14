@@ -26,10 +26,12 @@ Para gerar os artefatos:
 
 > Se o `ISCC.exe` (Inno Setup) não estiver no `PATH`, `scripts\build.ps1` ainda gera o executável, o pacote portátil `.zip`, `dependencies.txt` e `SHA256SUMS.txt`.
 
-## 3. Associação de extensões e desinstalação
+## 3. Associação de extensões (Windows 10 e Windows 11) e desinstalação
 
-- **No aplicativo:** `Configurações → Associações` permite registrar ou remover opcionalmente as entradas `Abrir com MailScope` e menu de contexto em `HKCU\Software\Classes` (sem privilégios administrativos).
-- **No instalador:** todas as associações vêm desmarcadas por padrão e são removidas automaticamente na desinstalação (`uninsdeletekey`/`uninsdeletevalue`).
+- **Registro completo em `HKCU` (sem privilégios administrativos):** tanto o instalador Inno Setup (`ChangesAssociations=yes`) quanto `Configurações → Associações → Registrar no Windows` gravam `RegisteredApplications`, `Software\MailScope\Capabilities\FileAssociations`, `Applications\MailScope.exe\SupportedTypes`, ProgIDs distintos por extensão (`MailScope.eml`, `MailScope.msg`, `MailScope.pst`, `MailScope.ost`, `MailScope.olm`, `MailScope.mbox`, `MailScope.tnef`) com `DefaultIcon`/`FriendlyTypeName`, `OpenWithProgids` e notificam o Explorer via `SHChangeNotify(SHCNE_ASSOCCHANGED)`.
+- **Definir como padrão:** o Windows 10/11 protege `UserChoice` contra alterações silenciosas. Clique em **Definir como padrão no Windows…** em `Configurações → Associações` para abrir `ms-settings:defaultapps?registeredAppUser=MailScope` (Windows 11) ou `ms-settings:defaultapps` (Windows 10) e selecionar o MailScope.
+- **Anexos abertos de outros softwares:** quando o MailScope é o app padrão (ou escolhido em "Abrir com"), arquivos abertos a partir de Teams, WhatsApp, navegadores ou ERPs são encaminhados via instância única (`QLocalServer`/`QLocalSocket`) para a janela já aberta.
+- **Desinstalação limpa:** todas as chaves de registro criadas são removidas integralmente na desinstalação ou pelo botão **Remover** em `Configurações → Associações`.
 - **Dados do usuário:** armazenados em `%LOCALAPPDATA%\MailScope\` (`index.db` e `logs\mailscope.log`) e preferências em `QSettings`.
 
 ## 4. Avaliação sobre assinatura digital

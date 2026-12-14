@@ -273,17 +273,29 @@ class SettingsDialog(QDialog):
                         wordWrap=True, objectName="muted"))
 
         f = page("Associações")
-        f.addRow(QLabel("Associação opcional para o usuário atual (HKCU, sem privilégios administrativos). "
-                        "Você também pode usar “Abrir com…” no Explorador do Windows ou o instalador.", wordWrap=True))
-        self.assoc_ctx = QCheckBox("Incluir opção “Abrir com MailScope” no menu de contexto")
+        f.addRow(QLabel(
+            "Registra o MailScope no Windows 10 e Windows 11 (escopo do usuário HKCU, sem privilégios "
+            "administrativos) para aparecer em “Abrir com” e em “Aplicativos padrão”.\n"
+            "Após registrar, clique em “Definir como padrão no Windows…” para que anexos abertos a partir "
+            "de outros programas (Teams, WhatsApp, navegador, ERP) abram diretamente no MailScope.",
+            wordWrap=True,
+        ))
+        self.assoc_status = QLabel(objectName="muted")
+        self._refresh_assoc_status()
+        f.addRow("Status", self.assoc_status)
+        self.assoc_ctx = QCheckBox("Incluir opção “Abrir com MailScope” no menu de contexto do Explorer")
         self.assoc_ctx.setChecked(True)
         f.addRow(self.assoc_ctx)
         reg_row = QHBoxLayout()
-        btn_reg = QPushButton("Registrar associações (.eml, .msg, .pst, .olm, .mbox)")
-        btn_unreg = QPushButton("Remover associações")
+        btn_reg = QPushButton("Registrar no Windows")
+        btn_reg.setProperty("primary", True)
+        btn_def = QPushButton("Definir como padrão no Windows…")
+        btn_unreg = QPushButton("Remover")
         btn_reg.clicked.connect(self._register_assoc)
+        btn_def.clicked.connect(self._open_default_apps)
         btn_unreg.clicked.connect(self._unregister_assoc)
         reg_row.addWidget(btn_reg)
+        reg_row.addWidget(btn_def)
         reg_row.addWidget(btn_unreg)
         f.addRow(reg_row)
 
@@ -296,16 +308,31 @@ class SettingsDialog(QDialog):
         bb.rejected.connect(self.reject)
         root.addWidget(bb)
 
-    def _register_assoc(self) -> None:
-        from mailscope.infrastructure.filesystem.windows_assoc import is_windows, register_associations
+    def _refresh_assoc_status(self) -> None:
+        from mailscope.infrastructure.filesystem.windows_assoc import is_registered, is_windows
 
         if not is_windows():
-            QMessageBox.information(self, "Associações", "Associação automática disponível apenas no Windows.")
+            self.assoc_status.setText("Disponível apenas no Windows 10/11")
+        elif is_registered():
+            self.assoc_status.setText("Registrado no Windows (visível em “Abrir com” e “Aplicativos padrão”)")
+        else:
+            self.assoc_status.setText("Não registrado")
+
+    def _register_assoc(self) -> None:
+        from mailscope.infrastructure.filesystem.windows_assoc import (
+            is_windows,
+            open_default_apps_settings,
+            register_associations,
+        )
+
+        if not is_windows():
+            QMessageBox.information(self, "Associações", "Associação automática disponível apenas no Windows 10/11.")
             return
         r = QMessageBox.question(
-            self, "Confirmar associação de extensões",
-            "Deseja registrar o MailScope em “Abrir com” (e menu de contexto, se marcado) para o usuário atual?\n"
-            "Nenhuma permissão de administrador é necessária e a alteração pode ser revertida aqui.",
+            self, "Confirmar registro no Windows",
+            "Deseja registrar o MailScope em “Abrir com”, “Aplicativos padrão” (e menu de contexto, se marcado) "
+            "para o usuário atual (Windows 10/11)?\n"
+            "Nenhum padrão atual é sobrescrito e a alteração pode ser removida aqui a qualquer momento.",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
         )
         if r != QMessageBox.Yes:
@@ -314,8 +341,35 @@ class SettingsDialog(QDialog):
             exts = register_associations(add_context_menu=self.assoc_ctx.isChecked())
         except OSError as exc:
             QMessageBox.warning(self, "Erro ao registrar", str(exc))
-        else:
-            QMessageBox.information(self, "Associações registradas", f"Extensões registradas: {', '.join(exts)}.")
+            return
+        self._refresh_assoc_status()
+        ans = QMessageBox.question(
+            self, "MailScope registrado no Windows",
+            f"Extensões registradas: {', '.join(exts)}.\n\n"
+            "O Windows 10/11 exige que você confirme o aplicativo padrão nas Configurações do sistema.\n"
+            "Deseja abrir “Aplicativos padrão” agora para definir o MailScope?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
+        )
+        if ans == QMessageBox.Yes:
+            open_default_apps_settings()
+
+    def _open_default_apps(self) -> None:
+        from mailscope.infrastructure.filesystem.windows_assoc import (
+            is_registered,
+            is_windows,
+            open_default_apps_settings,
+        )
+
+        if not is_windows():
+            QMessageBox.information(self, "Associações", "Disponível apenas no Windows 10/11.")
+            return
+        if not is_registered():
+            QMessageBox.information(
+                self, "Registre primeiro",
+                "Clique em “Registrar no Windows” primeiro para que o MailScope apareça na lista de Aplicativos padrão.",
+            )
+            return
+        open_default_apps_settings()
 
     def _unregister_assoc(self) -> None:
         from mailscope.infrastructure.filesystem.windows_assoc import is_windows, unregister_associations
@@ -327,6 +381,7 @@ class SettingsDialog(QDialog):
         except OSError as exc:
             QMessageBox.warning(self, "Erro ao remover", str(exc))
         else:
+            self._refresh_assoc_status()
             QMessageBox.information(self, "Associações removidas", "As entradas do MailScope foram removidas do usuário atual.")
 
     def _wipe(self) -> None:

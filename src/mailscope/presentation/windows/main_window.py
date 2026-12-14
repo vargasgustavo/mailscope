@@ -658,6 +658,15 @@ class MainWindow(QMainWindow):
     def dropEvent(self, e):  # noqa: N802
         self.open_paths([Path(u.toLocalFile()) for u in e.mimeData().urls() if u.isLocalFile()])
 
+    def receive_external_paths(self, paths: list[Path]) -> None:
+        """Handle files forwarded by a secondary instance (Explorer or another app)."""
+        self.setWindowState((self.windowState() & ~Qt.WindowMinimized) | Qt.WindowActive)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        if paths:
+            self.open_paths(paths)
+
     def open_paths(self, paths: list[Path]) -> None:
         files = Library.expand_paths(paths)
         if not files:

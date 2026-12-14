@@ -2,6 +2,14 @@
 
 Todas as alterações relevantes do projeto são documentadas neste arquivo seguindo o formato Keep a Changelog e Conventional Commits.
 
+## [1.0.1] — 2026-12-14
+
+### Adicionado e corrigido
+- **Integração completa com "Abrir com" e "Aplicativos padrão" no Windows 10 e Windows 11 (`windows_assoc.py`, `installer/mailscope.iss`)**:
+  - Registro completo em `HKCU` (sem exigir administrador): `Software\RegisteredApplications`, `Software\MailScope\Capabilities\FileAssociations`, `Applications\MailScope.exe\SupportedTypes`, ProgIDs distintos por extensão (`MailScope.eml`, `MailScope.msg`, `MailScope.pst`, `MailScope.ost`, `MailScope.olm`, `MailScope.mbox`, `MailScope.tnef`) com `DefaultIcon` e `FriendlyTypeName`, `OpenWithProgids`, `ChangesAssociations=yes` no Inno Setup e notificação imediata ao Explorer via `SHChangeNotify(SHCNE_ASSOCCHANGED)`.
+  - Botão **Definir como padrão no Windows…** em `Configurações → Associações`, abrindo `ms-settings:defaultapps?registeredAppUser=MailScope` no Windows 11 e `ms-settings:defaultapps` no Windows 10.
+- **Instância única (Single-Instance IPC via `QLocalServer`/`QLocalSocket`) e URIs `file:///` (`single_instance.py`, `main.py`)**: anexos abertos a partir de outros programas (Teams, WhatsApp, navegadores, ERPs ou Explorer) enquanto o MailScope já está aberto são encaminhados automaticamente para a janela ativa e trazidos para frente sem abrir instâncias duplicadas.
+
 ## [1.0.0] — 2026-12-14
 
 ### Adicionado e consolidado para a versão estável
