@@ -14,6 +14,7 @@
 | Inicialização (processo frio até janela Qt pronta) | Até 3.000 ms | **491,3 ms** *(319,6 ms internos)* | Atendida |
 | Memória em repouso (Working Set / RSS) | < 200 MB | **64,0 MB** | Atendida |
 | Abertura de EML pequeno (com HTML, CID, PDF, TNEF e RFC822) | Até 1.000 ms | **1,94 ms** *(mediana de 5 execuções)* | Atendida |
+| Abertura de MSG Unicode real (5,17 MB, 34 destinatários, 4 imagens CID) | Até 1.000 ms | **128,9 ms** *(detecção 251,9 ms; indexação 135,0 ms)* | Atendida |
 | Abertura de Winmail.dat (TNEF) pequeno | — | **0,90 ms** *(mediana de 5 execuções)* | Atendida |
 | Abertura de OLM sintético (25 mensagens + anexos) | — | **4,39 ms** *(mediana de 5 execuções)* | Atendida |
 | Indexação de 100.000 mensagens sintéticas (SQLite + FTS5) | Sem congelar UI | **7,79 s** (~12.836 msgs/s; DB 59,18 MB) | Atendida |

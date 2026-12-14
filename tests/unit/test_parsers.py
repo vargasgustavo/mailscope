@@ -134,3 +134,39 @@ def test_pst_and_msg_factories_probe_and_corrupt(tmp_path):
     assert msg_f.probe(fake_msg, fake_msg.read_bytes()) > 0
     with pytest.raises(CorruptedFileError):
         msg_f.open(fake_msg).get_message("")
+
+
+def test_msg_txt_strips_trailing_nul_bytes():
+    from types import SimpleNamespace
+
+    from mailscope.infrastructure.parsers.msg import _txt, msg_to_email
+
+    assert _txt("IPM.Note\x00") == "IPM.Note"
+    assert _txt(b"image/png\x00") == "image/png"
+    fake = SimpleNamespace(
+        classType="IPM.Note\x00",
+        subject="Aviso\x00",
+        sender="Remetente <rem@example.com>\x00",
+        header=None,
+        messageId="<m1@example.com>\x00",
+        recipients=[],
+        to="dest@example.com\x00",
+        cc="",
+        date=None,
+        receivedTime=None,
+        body="texto\x00",
+        htmlBody=b"<img src='cid:img1@x'>\x00",
+        rtfBody=None,
+        importance=None,
+        priority=None,
+        isRead=True,
+        categories=None,
+        conversationTopic=None,
+        attachments=[SimpleNamespace(longFilename="foto.png\x00", shortFilename=None, data=b"PNG", mimetype="image/png\x00", cid="img1@x\x00", contentId=None)],
+    )
+    m = msg_to_email(fake)
+    assert m.subject == "Aviso"
+    assert m.mapi_properties == {"MessageClass": "IPM.Note"}
+    assert m.attachments[0].filename == "foto.png"
+    assert m.attachments[0].mime_type == "image/png"
+    assert m.attachments[0].content_id == "img1@x"

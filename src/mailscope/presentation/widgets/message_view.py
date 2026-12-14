@@ -75,15 +75,22 @@ class SafeBrowser(QTextBrowser):
         self._cid = {a.content_id.lower(): a for a in attachments if a.content_id}
         self.blocked_requests = []
 
+    def _fit_image(self, img: QImage) -> QImage:
+        max_w = max(560, self.viewport().width() - 48)
+        if img.width() > max_w:
+            return img.scaledToWidth(max_w, Qt.SmoothTransformation)
+        return img
+
     def loadResource(self, rtype: int, url: QUrl):  # noqa: N802 - Qt override
         scheme = url.scheme().lower()
         if scheme == "cid":
-            att = self._cid.get(url.path().lower() or url.toString()[4:].lower())
+            key = (url.path() or url.toString()[4:]).strip().rstrip("\x00").lower()
+            att = self._cid.get(key)
             if att is not None:
                 try:
                     img = QImage.fromData(QByteArray(att.read()))
                     if not img.isNull():
-                        return img
+                        return self._fit_image(img)
                 except Exception:  # noqa: BLE001
                     return None
             return None
@@ -92,7 +99,7 @@ class SafeBrowser(QTextBrowser):
             if m:
                 try:
                     img = QImage.fromData(QByteArray(base64.b64decode(m.group(1))))
-                    return img if not img.isNull() else None
+                    return self._fit_image(img) if not img.isNull() else None
                 except Exception:  # noqa: BLE001
                     return None
             return None
@@ -122,6 +129,14 @@ class SafeBrowser(QTextBrowser):
 
 def _addr_list(lst) -> str:
     return "; ".join(a.display() for a in lst) if lst else ""
+
+
+def _addr_compact(lst, limit: int = 4) -> str:
+    if not lst:
+        return ""
+    shown = "; ".join(a.display() for a in lst[:limit])
+    extra = len(lst) - limit
+    return f"{shown} (+{extra} outros)" if extra > 0 else shown
 
 
 def _ext_tag(filename: str) -> str:
@@ -208,7 +223,12 @@ class MessageView(QWidget):
         self.meta = QLabel(objectName="muted", wordWrap=True)
         self.meta.setTextFormat(Qt.RichText)
         self.meta.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self._show_all_recips = False
+        self.btn_more_recips = QToolButton(objectName="searchFilterBtn", text="Ver todos os destinatários")
+        self.btn_more_recips.hide()
+        self.btn_more_recips.clicked.connect(self._toggle_recips)
         info_col.addWidget(self.meta)
+        info_col.addWidget(self.btn_more_recips, 0, Qt.AlignLeft)
         sender_row.addLayout(info_col, 1)
         hl.addLayout(sender_row)
 
@@ -326,6 +346,8 @@ class MessageView(QWidget):
         self.date_label.setText("")
         self.avatar.hide()
         self.meta.setText(f"<span>{html.escape(text)}</span>")
+        self.btn_more_recips.hide()
+        self._show_all_recips = False
         self.banner.hide()
         self.att_list.clear()
         self.att_list.hide()
@@ -372,12 +394,8 @@ class MessageView(QWidget):
         )
         self.date_label.setText(date_str)
 
-        lines = [f"<b>Para:</b> {html.escape(_addr_list(m.to) or '—')}"]
-        if m.cc:
-            lines.append(f"<b>Cc:</b> {html.escape(_addr_list(m.cc))}")
-        if m.bcc:
-            lines.append(f"<b>Cco:</b> {html.escape(_addr_list(m.bcc))}")
-        self.meta.setText("  ·  ".join(lines))
+        self._show_all_recips = False
+        self._render_recipients(m)
 
         # attachments as clean Outlook tiles
         self.att_list.clear()
@@ -428,6 +446,27 @@ class MessageView(QWidget):
         self._source_loaded = False
         if self.tabs.currentWidget() is self.source_view:
             self._load_source_view()
+
+    def _toggle_recips(self) -> None:
+        self._show_all_recips = not self._show_all_recips
+        if self.message is not None:
+            self._render_recipients(self.message)
+
+    def _render_recipients(self, m: EmailMessage) -> None:
+        fmt = _addr_list if self._show_all_recips else _addr_compact
+        lines = [f"<b>Para:</b> {html.escape(fmt(m.to) or '—')}"]
+        if m.cc:
+            lines.append(f"<b>Cc:</b> {html.escape(fmt(m.cc))}")
+        if m.bcc:
+            lines.append(f"<b>Cco:</b> {html.escape(fmt(m.bcc))}")
+        self.meta.setText("  ·  ".join(lines))
+        total_recips = len(m.to) + len(m.cc) + len(m.bcc or [])
+        has_overflow = len(m.to) > 4 or len(m.cc) > 4 or len(m.bcc or []) > 4
+        self.btn_more_recips.setVisible(has_overflow)
+        if has_overflow:
+            self.btn_more_recips.setText(
+                "Recolher destinatários" if self._show_all_recips else f"Ver todos os {total_recips} destinatários"
+            )
 
     def _on_tab_changed(self, _index: int) -> None:
         if self.tabs.currentWidget() is self.source_view and not self._source_loaded:

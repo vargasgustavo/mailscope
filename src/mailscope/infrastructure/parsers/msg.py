@@ -45,10 +45,10 @@ def _txt(v) -> str | None:
     if isinstance(v, bytes):
         for cs in ("utf-8", "windows-1252", "latin-1"):
             try:
-                return v.decode(cs)
+                return v.decode(cs).rstrip("\x00")
             except UnicodeDecodeError:
                 continue
-    return str(v)
+    return str(v).rstrip("\x00")
 
 
 def _safe(obj, attr, default=None):
@@ -63,7 +63,7 @@ def msg_to_email(msg, ref: str = "", depth: int = 0) -> EmailMessage:
     if depth > LIMITS.max_nesting_depth:
         raise SecurityLimitExceeded("Profundidade máxima de MSG aninhado excedida.")
     m = EmailMessage(original_format=SourceFormat.MSG, source_ref=ref)
-    mclass = _safe(msg, "classType")
+    mclass = _txt(_safe(msg, "classType"))
     m.kind = _kind(mclass)
     if m.kind is not ItemKind.MESSAGE:
         m.warn("item-kind", f"Item do tipo '{mclass}': compatibilidade parcial (exibição genérica).")
@@ -132,10 +132,11 @@ def msg_to_email(msg, ref: str = "", depth: int = 0) -> EmailMessage:
             break
         name = _txt(_safe(a, "longFilename")) or _txt(_safe(a, "shortFilename")) or f"anexo-{i + 1}"
         data = _safe(a, "data")
-        att = EmailAttachment(filename=name, mime_type=_txt(_safe(a, "mimetype")) or "application/octet-stream",
-                              content_id=(_txt(_safe(a, "cid")) or _txt(_safe(a, "contentId")) or None))
+        cid_raw = _txt(_safe(a, "cid")) or _txt(_safe(a, "contentId")) or None
+        mime_raw = (_txt(_safe(a, "mimetype")) or "application/octet-stream").strip()
+        att = EmailAttachment(filename=name.strip(), mime_type=mime_raw or "application/octet-stream",
+                              content_id=cid_raw.strip().strip("<>") if cid_raw else None)
         if att.content_id:
-            att.content_id = att.content_id.strip("<>")
             att.inline = True
         if isinstance(data, bytes):
             att.size = len(data)
