@@ -1,0 +1,15 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+
+MailScope — Visualizador universal de arquivos de e-mail
+Copyright (C) 2026 MailScope Contributors
+
+Este projeto é distribuído sob os termos da licença GNU General Public License,
+versão 3 ou posterior (GPL-3.0-or-later), compatível com as dependências
+copyleft utilizadas (extract-msg sob GPL-3.0, PySide6/libpff/tnefparse sob LGPL-3.0).
+
+O texto integral da licença está disponível em:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Este software é fornecido "como está", sem garantias de qualquer natureza.
+Consulte THIRD_PARTY_NOTICES.md para a lista completa de bibliotecas de terceiros
+e suas respectivas licenças.
