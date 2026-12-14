@@ -2,6 +2,17 @@
 
 Todas as alterações relevantes do projeto são documentadas neste arquivo seguindo o formato Keep a Changelog e Conventional Commits.
 
+## [1.0.0] — 2026-12-14
+
+### Adicionado e consolidado para a versão estável
+- **Validação em arquivo `.msg` real (Outlook Unicode `utf-16-le`, 5,17 MB, 34 destinatários, 4 imagens `cid:` inline)**: abertura em 128,9 ms, indexação em 135,0 ms, 4/4 imagens inline carregadas no `SafeBrowser` e exportação EML/HTML/TXT/JSON/PDF sem erros, com integridade SHA-256 preservada.
+- **Redimensionamento responsivo de imagens inline** em `SafeBrowser._fit_image()` para imagens embutidas de alta resolução.
+- **Cabeçalho inteligente para muitos destinatários**: recolhimento automático (`+N outros`) com botão expansível *Ver todos os N destinatários* em `MessageView`.
+- **Release oficial Windows 11 x64**: `MailScope.exe` com ícone oficial multi-resolução (`mailscope.ico`) e metadados PE `1.0.0.0`, pacote portátil `.zip`, instalador Inno Setup `.exe`, `SHA256SUMS.txt` e `dependencies.txt`.
+
+### Corrigido
+- Remoção de bytes nulos finais (`\x00`) em propriedades MAPI Unicode no leitor `.msg` (`_txt()`), corrigindo o casamento de `Content-ID` (`cid:`), nomes de anexos e `MessageClass`.
+
 ## [0.9.0] — 2026-12-14 (Release Candidate para v1.0.0)
 
 ### Adicionado

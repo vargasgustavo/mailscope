@@ -290,7 +290,7 @@
 - [ ] **T18.15** [P0] Testar em uma instalação limpa do Windows *(requer VM limpa)*.
 - [ ] **T18.16** [P0] Validar execução sem Python instalado *(requer VM limpa)*.
 - [ ] **T18.17** [P0] Validar execução sem Outlook instalado *(requer VM limpa)*.
-- [x] **T18.18** [P0] Publicar release de acordo com as autorizações *(tag `v0.3.0` + GitHub Actions `.github/workflows/release.yml` em `vargasgustavo/mailscope`)*.
+- [x] **T18.18** [P0] Publicar release de acordo com as autorizações *(tag `v1.0.0` + GitHub Actions `.github/workflows/release.yml` em `vargasgustavo/mailscope`)*.
 
 ## FASE 19 — Evolução futura
 - [x] **T19.01** [P2] Implementar leitura MBOX *(adiantada e validada na v0.3.0)*.

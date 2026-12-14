@@ -2,7 +2,7 @@
 ; Requer build prévio via scripts\build.ps1 (dist\MailScope)
 
 #define MyAppName "MailScope"
-#define MyAppVersion "0.9.0"
+#define MyAppVersion "1.0.0"
 #define MyAppPublisher "MailScope Contributors"
 #define MyAppExeName "MailScope.exe"
 #define MyProgId "MailScope.EmailFile"
