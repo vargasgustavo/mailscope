@@ -60,8 +60,6 @@ def test_main_window_open_and_search(qtbot, samples, tmp_path, monkeypatch):
 
 
 def test_pdf_export_and_preview_and_source_tab(qtbot, samples, tmp_path):
-    from tests.conftest import PNG_1PX
-
     from mailscope.domain.models import EmailAttachment
     from mailscope.infrastructure.exporters.exporters import Exporter
     from mailscope.presentation.dialogs.preview import AttachmentPreviewDialog, preview_kind
@@ -69,6 +67,7 @@ def test_pdf_export_and_preview_and_source_tab(qtbot, samples, tmp_path):
     from mailscope.presentation.windows.main_window import render_pdf
 
     m = parse_eml_bytes(samples["eml"].read_bytes())
+    png_bytes = next(a.read() for a in m.attachments if a.content_id == "logo1")
     # PDF export
     with Exporter("pdf", tmp_path / "pdf", pdf_renderer=render_pdf) as ex:
         ex.add(m)
@@ -77,7 +76,7 @@ def test_pdf_export_and_preview_and_source_tab(qtbot, samples, tmp_path):
     assert pdf_file.exists() and pdf_file.read_bytes().startswith(b"%PDF-")
 
     # Safe preview whitelisting
-    img_att = EmailAttachment("foto.png", len(PNG_1PX), "image/png", loader=lambda: PNG_1PX)
+    img_att = EmailAttachment("foto.png", len(png_bytes), "image/png", loader=lambda: png_bytes)
     txt_att = EmailAttachment("notas.txt", 5, "text/plain", loader=lambda: b"hello")
     exe_att = EmailAttachment("setup.exe", 4, "application/octet-stream", loader=lambda: b"MZ\x90\x00")
     html_att = EmailAttachment("page.html", 12, "text/html", loader=lambda: b"<script>1</script>")
